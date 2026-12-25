@@ -182,15 +182,15 @@ export function extractAddressParts(text="") {
     .replace(/முகவரி\s*(தவறு)?[\s.,:;-]*/iu, "")
     .trim();
   line1 = line1.replace(/^[,.\s:;-]+|[,.\s:;-]+$/g, "").replace(/\s+/g," ").trim();
-  line1 = line1.replace(/^(wrong\.?\s*|incorrect\.?\s*)/i, "").trim();
+  line1 = line1.replace(/^(wrong\.?\s*|incorrect\.?\s*|sorry[,\s]*|please[,\s]*)/i, "").trim();
   if (!line1 || line1.length < 5) {
     const m = raw.match(/((?:flat|house|plot|h\.?\s*no\.?|door|no\.?|b-\d+)\s*[^,\n]+(?:,\s*[^,\n]+){0,4})/i);
     if (m) line1 = m[1].trim();
   }
-  // if landmark got swallowed into line1 as trailing fragment, trim it
   if (landmark && line1) {
     line1 = line1.replace(new RegExp(`\\s*(?:near|,)?\\s*${escapeRegExp(landmark)}\\s*$`,'i'),"").replace(/[,\s]+$/,"").trim();
   }
+  if (line1 && /^(sorry|thanks|thank you|ok|okay|yes|no|correct|sahi|haan|ha|please|ji|sir|madam|done|right|गलत|सही|மன்னிக்கவும்|சரி)$/i.test(line1.trim())) line1 = null;
   if (line1 && line1.length < 5) line1 = null;
   return { line1, landmark, pincode };
 }
