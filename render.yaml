@@ -1,0 +1,21 @@
+﻿services:
+  - type: web
+    name: dellivery-ndr-rescue
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ENABLE_EVAL_ENDPOINTS
+        value: "true"
+      - key: TMS_BASE_URL
+        value: https://d2fx6o52qv8n2b.cloudfront.net
+      - key: ENABLE_REMINDER_SCHEDULER
+        value: "true"
+      - key: ENABLE_POLLER
+        value: "false"
+      - key: DB_PATH
+        value: ./data/app.db

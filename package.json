@@ -3,10 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "eval": "node scripts/run_eval.js"
+    "eval": "node scripts/eval_harness.mjs"
   },
   "dependencies": {
     "express": "^4.21.2"

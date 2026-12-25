@@ -93,3 +93,17 @@ npm run eval
 # or: node scripts/eval_harness.mjs
 ```
 Report: `docs/eval_report.json` (current: 300/300 pass on the provided 300-conversation sample set).
+
+## Deploy (Render)
+1. Push repo to GitHub (done).
+2. In Render: New + -> Blueprint (or Web Service) -> connect this repo.
+3. Confirm:
+   - Build: `npm install`
+   - Start: `npm start`
+   - Env: `ENABLE_EVAL_ENDPOINTS=true`, `TMS_BASE_URL=https://d2fx6o52qv8n2b.cloudfront.net`, `NODE_VERSION=22`
+4. After deploy, verify:
+   - `GET /api/health`
+   - `POST /api/eval/conversations` with `{"awb","tms_api_key"}`
+5. Open the live URL, paste a TMS sandbox key in the console top bar, Start/Resume a case.
+
+Note: Render free web services sleep on inactivity and local disk is ephemeral; for always-on + persistent DB use a paid Render service/disk or Railway/Fly.
