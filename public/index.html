@@ -5,53 +5,61 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Dellivery NDR Rescue Console</title>
   <style>
-    :root{--bg:#f6f7fb;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--brand:#c81e1e;--ok:#0f766e;--warn:#b45309;}
-    *{box-sizing:border-box} body{margin:0;font:14px/1.4 system-ui,Segoe UI,Arial;background:var(--bg);color:var(--ink)}
-    header{background:#111827;color:#fff;padding:14px 20px;display:flex;align-items:center;gap:16px;justify-content:space-between}
+    :root{--bg:#f4f6fb;--card:#fff;--ink:#172033;--muted:#6b7280;--line:#e6e8ef;--brand:#c81e1e;--brand2:#ef4444;--ok:#0f766e;--warn:#b45309;--shadow:0 6px 18px rgba(17,24,39,.06)}
+    *{box-sizing:border-box} body{margin:0;font:14px/1.45 system-ui,Segoe UI,Arial;background:linear-gradient(180deg,#fbfcff 0%,var(--bg) 100%);color:var(--ink)}
+    header{background:#111827;color:#fff;padding:16px 20px;display:flex;align-items:center;gap:16px;justify-content:space-between;position:sticky;top:0;z-index:2}
     header h1{margin:0;font-size:18px} header small{color:#d1d5db}
-    .wrap{padding:16px;max-width:1400px;margin:0 auto}
-    .metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:14px}
-    .metric{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
-    .metric .v{font-size:24px;font-weight:700} .metric .l{color:var(--muted);font-size:12px}
-    .grid{display:grid;grid-template-columns:420px 1fr;gap:14px;min-height:70vh}
-    .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
-    .ph{padding:12px 14px;border-bottom:1px solid var(--line);font-weight:600;display:flex;gap:8px;align-items:center;justify-content:space-between}
-    .filters{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-    input,select,button,textarea{font:inherit} input,select{padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff}
-    button{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
-    button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
-    button.small{padding:5px 8px;font-size:12px}
-    .list{overflow:auto;flex:1}
-    .row{padding:10px 14px;border-bottom:1px solid #f0f0f0;cursor:pointer}
-    .row:hover{background:#fafafa} .row.active{background:#fef2f2}
-    .row .top{display:flex;justify-content:space-between;gap:8px} .row .awb{font-weight:600}
-    .badge{font-size:11px;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#3730a3;white-space:nowrap}
+    .wrap{padding:18px;max-width:1480px;margin:0 auto}
+    .metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+    .metric{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
+    .metric .v{font-size:28px;font-weight:800;line-height:1} .metric .l{color:var(--muted);font-size:12px;margin-top:6px}
+    .metric.accent{background:linear-gradient(135deg,#fff,#fff7f7);border-color:#f3d6d6}
+    .grid{display:grid;grid-template-columns:430px 1fr;gap:16px;min-height:72vh}
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+    .ph{padding:14px 16px;border-bottom:1px solid var(--line);font-weight:700;display:flex;gap:8px;align-items:center;justify-content:space-between;background:#fcfcfd}
+    .filters{display:flex;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:#fff}
+    input,select,button,textarea{font:inherit} input,select{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+    input:focus,select:focus{outline:2px solid #fde2e2;border-color:#f3b4b4}
+    button{padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font-weight:600}
+    button:hover{background:#fafafa} button.primary{background:var(--brand);color:#fff;border-color:var(--brand)} button.primary:hover{background:#b91c1c}
+    button.small{padding:6px 10px;font-size:12px}
+    .list{overflow:auto;flex:1;padding:10px;display:flex;flex-direction:column;gap:10px;background:#fafbfc}
+    .card{padding:12px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.03);transition:all .12s ease}
+    .card:hover{transform:translateY(-1px);box-shadow:0 6px 14px rgba(17,24,39,.06);border-color:#d9dce5}
+    .card.active{border-color:#ef9a9a;background:#fffafa;box-shadow:0 0 0 2px rgba(239,68,68,.08)}
+    .card .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:6px}
+    .card .awb{font-weight:800;font-size:14px;color:#111827}
+    .meta-line{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+    .pill{font-size:11px;padding:3px 8px;border-radius:999px;background:#f3f4f6;color:#374151;border:1px solid #eceef2}
+    .badge{font-size:11px;padding:4px 9px;border-radius:999px;background:#eef2ff;color:#3730a3;white-space:nowrap;font-weight:700}
     .badge.resolved{background:#ecfdf5;color:#065f46} .badge.handover{background:#fff7ed;color:#9a3412}
-    .badge.opted_out,.badge.closed{background:#f3f4f6;color:#374151} .badge.contacted{background:#eff6ff;color:#1d4ed8}
+    .badge.opted_out,.badge.closed{background:#f3f4f6;color:#374151} .badge.contacted{background:#eff6ff;color:#1d4ed8} .badge.pending{background:#fff7ed;color:#92400e}
     .muted{color:var(--muted);font-size:12px}
-    .detail{padding:14px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:12px}
-    .meta{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-    .meta div{background:#fafafa;border:1px solid var(--line);border-radius:8px;padding:8px}
-    .meta .k{font-size:11px;color:var(--muted)} .meta .v{font-weight:600;font-size:13px;margin-top:2px;word-break:break-word}
-    .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:320px}
-    .chat,.timeline{border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-height:320px}
-    .subh{padding:8px 10px;border-bottom:1px solid var(--line);font-weight:600;font-size:12px;color:#374151;background:#fafafa}
-    .msgs{padding:10px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:8px}
-    .msg{max-width:85%;padding:8px 10px;border-radius:10px;white-space:pre-wrap}
-    .msg.agent{background:#eef2ff;align-self:flex-start} .msg.customer{background:#ecfdf5;align-self:flex-end}
+    .preview{margin-top:8px;color:#4b5563;font-size:12px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .detail{padding:16px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:14px;background:#fcfcfd}
+    .meta{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    .meta div.cardlet{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 1px 2px rgba(0,0,0,.02)}
+    .meta .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em} .meta .v{font-weight:700;font-size:13px;margin-top:4px;word-break:break-word}
+    .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;min-height:340px}
+    .chat,.timeline{border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:340px;background:#fff;overflow:hidden}
+    .subh{padding:10px 12px;border-bottom:1px solid var(--line);font-weight:700;font-size:12px;color:#374151;background:#fafafa}
+    .msgs{padding:12px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:8px;background:#fbfcfe}
+    .msg{max-width:85%;padding:9px 11px;border-radius:12px;white-space:pre-wrap;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+    .msg.agent{background:#eef2ff;align-self:flex-start;border-bottom-left-radius:4px} .msg.customer{background:#ecfdf5;align-self:flex-end;border-bottom-right-radius:4px}
     .msg.system{background:#f3f4f6;align-self:center;font-size:12px;color:#555}
-    .composer{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+    .composer{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:#fff}
     .composer input{flex:1}
-    .tl{padding:10px;overflow:auto;flex:1;font-size:12px}
-    .ev{padding:6px 0;border-bottom:1px dashed #eee} .ev .k{font-weight:600;color:#374151}
-    .empty{padding:30px;color:var(--muted);text-align:center}
-    @media (max-width:1000px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(3,1fr)}.cols{grid-template-columns:1fr}.meta{grid-template-columns:repeat(2,1fr)}}
+    .tl{padding:10px 12px;overflow:auto;flex:1;font-size:12px;background:#fff}
+    .ev{padding:8px 0;border-bottom:1px dashed #eceef2} .ev:last-child{border-bottom:none} .ev .k{font-weight:700;color:#374151}
+    .empty{padding:32px;color:var(--muted);text-align:center}
+    @media (max-width:1100px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(3,1fr)}.cols{grid-template-columns:1fr}.meta{grid-template-columns:repeat(2,1fr)}}
+    @media (max-width:640px){.metrics{grid-template-columns:repeat(2,1fr)} header{flex-direction:column;align-items:flex-start}}
   </style>
 </head>
 <body>
 <header>
   <div><h1>Dellivery NDR Rescue</h1><small>WhatsApp-style agent + ops console</small></div>
-  <div style="display:flex;gap:8px;align-items:center">
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
     <input id="apiKey" placeholder="TMS API key (for start/poll)" style="width:320px"/>
     <button onclick="saveKey()">Set key</button>
     <button onclick="refreshAll()">Refresh</button>
@@ -78,7 +86,7 @@
     <div class="panel">
       <div class="ph">
         <span id="detailTitle">Select a case</span>
-        <div style="display:flex;gap:8px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="small" onclick="startSelected()">Start/Resume Agent</button>
           <button class="small" onclick="takeoverSelected()">Human Takeover</button>
           <button class="small" onclick="remindSelected()">Send Reminder</button>
@@ -106,8 +114,8 @@ async function api(path, opts={}){
 }
 async function loadMetrics(){
   const m = await api('/api/metrics');
-  const items = [['Total NDRs',m.total],['Contacted',m.contacted],['Resolved',m.resolved],['Rescued',m.rescued],['Rescued %', (m.rescued_pct||0)+'%'],['Avg resolve (min)', m.avg_time_to_resolve_min ?? '-']];
-  document.getElementById('metrics').innerHTML = items.map(([l,v])=>`<div class="metric"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('');
+  const items = [['Total NDRs',m.total,''],['Contacted',m.contacted,''],['Resolved',m.resolved,''],['Rescued',m.rescued,'accent'],['Rescued %', (m.rescued_pct||0)+'%','accent'],['Avg resolve (min)', m.avg_time_to_resolve_min ?? '-','']];
+  document.getElementById('metrics').innerHTML = items.map(([l,v,c])=>`<div class="metric ${c}"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('');
 }
 async function loadShipments(){
   const p = new URLSearchParams();
@@ -116,10 +124,10 @@ async function loadShipments(){
   const d = await api('/api/shipments?'+p.toString());
   document.getElementById('count').textContent = d.data.length + ' cases';
   document.getElementById('list').innerHTML = d.data.map(s=>`
-    <div class="row ${selectedAwb===s.awb?'active':''}" onclick="selectAwb('${esc(s.awb)}')">
-      <div class="top"><div class="awb">${esc(s.awb)}</div><span class="badge ${esc(s.local_status)}">${esc(s.local_status)}</span></div>
-      <div class="muted">${esc(s.brand||'')} · ${esc(s.reason_code||'')} · ${esc(s.address_city||'')}</div>
-      <div class="muted">${esc((s.last_message||'').slice(0,80))}</div>
+    <div class="card ${selectedAwb===s.awb?'active':''}" onclick="selectAwb('${esc(s.awb)}')">
+      <div class="top"><div><div class="awb">${esc(s.awb)}</div><div class="muted">${esc(s.brand||'')} · ${esc(s.address_city||'-')}</div></div><span class="badge ${esc(s.local_status)}">${esc(s.local_status)}</span></div>
+      <div class="meta-line"><span class="pill">${esc((s.reason_code||'').replaceAll('_',' '))}</span><span class="pill">${esc(s.payment_mode||'-')}${s.cod_amount?` ₹${esc(s.cod_amount)}`:''}</span></div>
+      <div class="preview">${esc((s.last_message||'No messages yet.').slice(0,110))}</div>
     </div>`).join('') || '<div class="empty">No cases yet. Start by setting a TMS key and using Start/Resume, or ingest via poller.</div>';
 }
 function debounceLoad(){clearTimeout(timer); timer=setTimeout(loadShipments,300)}
@@ -132,10 +140,10 @@ async function loadDetail(){
   const s=d.shipment;
   document.getElementById('detail').innerHTML = `
     <div class="meta">
-      <div><div class="k">Customer</div><div class="v">${esc(s.customer_name||'-')}</div><div class="muted">${esc(s.customer_phone||'')}</div></div>
-      <div><div class="k">Reason</div><div class="v">${esc(s.reason_code||'-')}</div><div class="muted">${esc(s.courier_remark||'')}</div></div>
-      <div><div class="k">Status</div><div class="v">${esc(s.local_status||'-')}</div><div class="muted">TMS: ${esc(s.tms_status||'-')}</div></div>
-      <div><div class="k">Address</div><div class="v">${esc(s.address_city||'-')} ${esc(s.address_pincode||'')}</div><div class="muted">${esc((s.address_line1||'').slice(0,40))}</div></div>
+      <div class="cardlet"><div class="k">Customer</div><div class="v">${esc(s.customer_name||'-')}</div><div class="muted">${esc(s.customer_phone||'')}</div></div>
+      <div class="cardlet"><div class="k">Reason</div><div class="v">${esc(s.reason_code||'-')}</div><div class="muted">${esc(s.courier_remark||'')}</div></div>
+      <div class="cardlet"><div class="k">Status</div><div class="v">${esc(s.local_status||'-')}</div><div class="muted">TMS: ${esc(s.tms_status||'-')}</div></div>
+      <div class="cardlet"><div class="k">Address</div><div class="v">${esc(s.address_city||'-')} ${esc(s.address_pincode||'')}</div><div class="muted">${esc((s.address_line1||'').slice(0,50))}</div></div>
     </div>
     <div class="cols">
       <div class="chat">
@@ -148,14 +156,13 @@ async function loadDetail(){
       </div>
       <div class="timeline">
         <div class="subh">Shipment timeline</div>
-        <div class="tl">${(d.events||[]).slice().reverse().map(e=>`<div class="ev"><span class="muted">${esc((e.created_at||'').replace('T',' ').slice(0,19))}</span> <span class="k">${esc(e.kind)}</span><div class="muted">${esc((e.detail||'').slice(0,220))}</div></div>`).join('') || '<div class="empty">No events.</div>'}</div>
+        <div class="tl">${(d.events||[]).slice().reverse().map(e=>`<div class="ev"><span class="muted">${esc((e.created_at||'').replace('T',' ').slice(0,19))}</span> <span class="k">${esc(e.kind)}</span><div class="muted">${esc((e.detail||'').slice(0,240))}</div></div>`).join('') || '<div class="empty">No events.</div>'}</div>
       </div>
     </div>`;
 }
 async function sendMsg(){
   const input = document.getElementById('msgText'); const text = input.value.trim(); if(!text) return;
   if(!selectedConv){ await startSelected(); if(!selectedConv) return; }
-  // if in handover, send as manual agent message; else simulate customer message
   const detail = await api('/api/shipments/'+encodeURIComponent(selectedAwb));
   const state = detail.conversation?.state;
   if(state === 'handover'){
