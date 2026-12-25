@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { initDb } from "./db.js";
 import { apiRouter } from "./routes.js";
 import { startPoller } from "./poller.js";
+import { startReminderScheduler } from "./scheduler.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -26,5 +27,12 @@ app.listen(PORT, () => {
   console.log(`dellivery-ndr-rescue listening on :${PORT}`);
   if (process.env.TMS_API_KEY && process.env.ENABLE_POLLER === "true") {
     startPoller(db, { baseUrl: process.env.TMS_BASE_URL, apiKey: process.env.TMS_API_KEY });
+  }
+  if (process.env.ENABLE_REMINDER_SCHEDULER !== "false") {
+    startReminderScheduler(db, {
+      baseUrl: process.env.TMS_BASE_URL,
+      intervalMs: Number(process.env.REMINDER_INTERVAL_MS || 60000),
+      delayMinutes: Number(process.env.REMINDER_DELAY_MINUTES || 10),
+    });
   }
 });

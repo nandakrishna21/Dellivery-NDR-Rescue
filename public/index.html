@@ -1,0 +1,189 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Dellivery NDR Rescue Console</title>
+  <style>
+    :root{--bg:#f6f7fb;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--brand:#c81e1e;--ok:#0f766e;--warn:#b45309;}
+    *{box-sizing:border-box} body{margin:0;font:14px/1.4 system-ui,Segoe UI,Arial;background:var(--bg);color:var(--ink)}
+    header{background:#111827;color:#fff;padding:14px 20px;display:flex;align-items:center;gap:16px;justify-content:space-between}
+    header h1{margin:0;font-size:18px} header small{color:#d1d5db}
+    .wrap{padding:16px;max-width:1400px;margin:0 auto}
+    .metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:14px}
+    .metric{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+    .metric .v{font-size:24px;font-weight:700} .metric .l{color:var(--muted);font-size:12px}
+    .grid{display:grid;grid-template-columns:420px 1fr;gap:14px;min-height:70vh}
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+    .ph{padding:12px 14px;border-bottom:1px solid var(--line);font-weight:600;display:flex;gap:8px;align-items:center;justify-content:space-between}
+    .filters{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+    input,select,button,textarea{font:inherit} input,select{padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+    button{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
+    button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+    button.small{padding:5px 8px;font-size:12px}
+    .list{overflow:auto;flex:1}
+    .row{padding:10px 14px;border-bottom:1px solid #f0f0f0;cursor:pointer}
+    .row:hover{background:#fafafa} .row.active{background:#fef2f2}
+    .row .top{display:flex;justify-content:space-between;gap:8px} .row .awb{font-weight:600}
+    .badge{font-size:11px;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#3730a3;white-space:nowrap}
+    .badge.resolved{background:#ecfdf5;color:#065f46} .badge.handover{background:#fff7ed;color:#9a3412}
+    .badge.opted_out,.badge.closed{background:#f3f4f6;color:#374151} .badge.contacted{background:#eff6ff;color:#1d4ed8}
+    .muted{color:var(--muted);font-size:12px}
+    .detail{padding:14px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:12px}
+    .meta{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .meta div{background:#fafafa;border:1px solid var(--line);border-radius:8px;padding:8px}
+    .meta .k{font-size:11px;color:var(--muted)} .meta .v{font-weight:600;font-size:13px;margin-top:2px;word-break:break-word}
+    .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:320px}
+    .chat,.timeline{border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-height:320px}
+    .subh{padding:8px 10px;border-bottom:1px solid var(--line);font-weight:600;font-size:12px;color:#374151;background:#fafafa}
+    .msgs{padding:10px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:8px}
+    .msg{max-width:85%;padding:8px 10px;border-radius:10px;white-space:pre-wrap}
+    .msg.agent{background:#eef2ff;align-self:flex-start} .msg.customer{background:#ecfdf5;align-self:flex-end}
+    .msg.system{background:#f3f4f6;align-self:center;font-size:12px;color:#555}
+    .composer{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+    .composer input{flex:1}
+    .tl{padding:10px;overflow:auto;flex:1;font-size:12px}
+    .ev{padding:6px 0;border-bottom:1px dashed #eee} .ev .k{font-weight:600;color:#374151}
+    .empty{padding:30px;color:var(--muted);text-align:center}
+    @media (max-width:1000px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(3,1fr)}.cols{grid-template-columns:1fr}.meta{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+<header>
+  <div><h1>Dellivery NDR Rescue</h1><small>WhatsApp-style agent + ops console</small></div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <input id="apiKey" placeholder="TMS API key (for start/poll)" style="width:320px"/>
+    <button onclick="saveKey()">Set key</button>
+    <button onclick="refreshAll()">Refresh</button>
+  </div>
+</header>
+<div class="wrap">
+  <div class="metrics" id="metrics"></div>
+  <div class="grid">
+    <div class="panel">
+      <div class="ph"><span>NDR Cases</span><span class="muted" id="count"></span></div>
+      <div class="filters">
+        <select id="fStatus" onchange="loadShipments()">
+          <option value="">All statuses</option>
+          <option>pending</option><option>contacted</option><option>resolved</option><option>handover</option><option>opted_out</option><option>closed</option>
+        </select>
+        <select id="fReason" onchange="loadShipments()">
+          <option value="">All reasons</option>
+          <option>CUSTOMER_NOT_REACHABLE</option><option>ADDRESS_ISSUE</option><option>COD_NOT_READY</option><option>CUSTOMER_REFUSED</option><option>FUTURE_DELIVERY_REQUESTED</option>
+        </select>
+        <input id="fQ" placeholder="Search AWB/name/brand" oninput="debounceLoad()"/>
+      </div>
+      <div class="list" id="list"></div>
+    </div>
+    <div class="panel">
+      <div class="ph">
+        <span id="detailTitle">Select a case</span>
+        <div style="display:flex;gap:8px">
+          <button class="small" onclick="startSelected()">Start/Resume Agent</button>
+          <button class="small" onclick="takeoverSelected()">Human Takeover</button>
+          <button class="small" onclick="remindSelected()">Send Reminder</button>
+        </div>
+      </div>
+      <div class="detail" id="detail"><div class="empty">Pick a shipment from the left to view conversation and timeline.</div></div>
+    </div>
+  </div>
+</div>
+<script>
+let selectedAwb = null;
+let selectedConv = null;
+let timer = null;
+function esc(s){return (s??'').toString().replace(/[&<>"']/g,m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]))}
+function getKey(){return localStorage.getItem('tms_api_key')||document.getElementById('apiKey').value||''}
+function saveKey(){localStorage.setItem('tms_api_key', document.getElementById('apiKey').value.trim()); loadShipments();}
+document.getElementById('apiKey').value = localStorage.getItem('tms_api_key')||'';
+async function api(path, opts={}){
+  const headers = {'Content-Type':'application/json', ...(opts.headers||{})};
+  const key = getKey(); if(key) headers['x-tms-api-key']=key;
+  const res = await fetch(path, {...opts, headers});
+  const txt = await res.text(); let data; try{data=JSON.parse(txt)}catch{data={raw:txt}}
+  if(!res.ok) throw new Error(data.error||data.message||res.statusText);
+  return data;
+}
+async function loadMetrics(){
+  const m = await api('/api/metrics');
+  const items = [['Total NDRs',m.total],['Contacted',m.contacted],['Resolved',m.resolved],['Rescued',m.rescued],['Rescued %', (m.rescued_pct||0)+'%'],['Avg resolve (min)', m.avg_time_to_resolve_min ?? '-']];
+  document.getElementById('metrics').innerHTML = items.map(([l,v])=>`<div class="metric"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('');
+}
+async function loadShipments(){
+  const p = new URLSearchParams();
+  const st=document.getElementById('fStatus').value; const rs=document.getElementById('fReason').value; const q=document.getElementById('fQ').value;
+  if(st) p.set('status',st); if(rs) p.set('reason',rs); if(q) p.set('q',q);
+  const d = await api('/api/shipments?'+p.toString());
+  document.getElementById('count').textContent = d.data.length + ' cases';
+  document.getElementById('list').innerHTML = d.data.map(s=>`
+    <div class="row ${selectedAwb===s.awb?'active':''}" onclick="selectAwb('${esc(s.awb)}')">
+      <div class="top"><div class="awb">${esc(s.awb)}</div><span class="badge ${esc(s.local_status)}">${esc(s.local_status)}</span></div>
+      <div class="muted">${esc(s.brand||'')} · ${esc(s.reason_code||'')} · ${esc(s.address_city||'')}</div>
+      <div class="muted">${esc((s.last_message||'').slice(0,80))}</div>
+    </div>`).join('') || '<div class="empty">No cases yet. Start by setting a TMS key and using Start/Resume, or ingest via poller.</div>';
+}
+function debounceLoad(){clearTimeout(timer); timer=setTimeout(loadShipments,300)}
+async function selectAwb(awb){ selectedAwb=awb; await loadDetail(); await loadShipments(); }
+async function loadDetail(){
+  if(!selectedAwb) return;
+  const d = await api('/api/shipments/'+encodeURIComponent(selectedAwb));
+  selectedConv = d.conversation?.id || null;
+  document.getElementById('detailTitle').textContent = d.shipment.awb + ' · ' + (d.shipment.brand||'');
+  const s=d.shipment;
+  document.getElementById('detail').innerHTML = `
+    <div class="meta">
+      <div><div class="k">Customer</div><div class="v">${esc(s.customer_name||'-')}</div><div class="muted">${esc(s.customer_phone||'')}</div></div>
+      <div><div class="k">Reason</div><div class="v">${esc(s.reason_code||'-')}</div><div class="muted">${esc(s.courier_remark||'')}</div></div>
+      <div><div class="k">Status</div><div class="v">${esc(s.local_status||'-')}</div><div class="muted">TMS: ${esc(s.tms_status||'-')}</div></div>
+      <div><div class="k">Address</div><div class="v">${esc(s.address_city||'-')} ${esc(s.address_pincode||'')}</div><div class="muted">${esc((s.address_line1||'').slice(0,40))}</div></div>
+    </div>
+    <div class="cols">
+      <div class="chat">
+        <div class="subh">WhatsApp-style conversation ${d.conversation?`(${esc(d.conversation.state)})`:'(not started)'}</div>
+        <div class="msgs" id="msgs">${(d.messages||[]).map(m=>`<div class="msg ${esc(m.role)}"><div class="muted" style="font-size:10px">${esc(m.role)} · ${esc((m.created_at||'').replace('T',' ').slice(0,19))}</div>${esc(m.text)}</div>`).join('') || '<div class="empty">No messages yet.</div>'}</div>
+        <div class="composer">
+          <input id="msgText" placeholder="Type as customer / or agent reply during takeover..." onkeydown="if(event.key==='Enter') sendMsg()"/>
+          <button onclick="sendMsg()" class="primary">Send</button>
+        </div>
+      </div>
+      <div class="timeline">
+        <div class="subh">Shipment timeline</div>
+        <div class="tl">${(d.events||[]).slice().reverse().map(e=>`<div class="ev"><span class="muted">${esc((e.created_at||'').replace('T',' ').slice(0,19))}</span> <span class="k">${esc(e.kind)}</span><div class="muted">${esc((e.detail||'').slice(0,220))}</div></div>`).join('') || '<div class="empty">No events.</div>'}</div>
+      </div>
+    </div>`;
+}
+async function sendMsg(){
+  const input = document.getElementById('msgText'); const text = input.value.trim(); if(!text) return;
+  if(!selectedConv){ await startSelected(); if(!selectedConv) return; }
+  // if in handover, send as manual agent message; else simulate customer message
+  const detail = await api('/api/shipments/'+encodeURIComponent(selectedAwb));
+  const state = detail.conversation?.state;
+  if(state === 'handover'){
+    await api('/api/conversations/'+encodeURIComponent(selectedConv)+'/agent-message',{method:'POST', body: JSON.stringify({text})});
+  } else {
+    await api('/api/conversations/'+encodeURIComponent(selectedConv)+'/messages',{method:'POST', body: JSON.stringify({text})});
+  }
+  input.value=''; await loadDetail(); await loadMetrics(); await loadShipments();
+}
+async function startSelected(){
+  if(!selectedAwb) return alert('Select a case first');
+  const key = getKey(); if(!key) return alert('Set TMS API key first');
+  await api('/api/shipments/'+encodeURIComponent(selectedAwb)+'/start',{method:'POST', body: JSON.stringify({tms_api_key:key})});
+  await loadDetail(); await loadMetrics(); await loadShipments();
+}
+async function takeoverSelected(){
+  if(!selectedConv) return alert('No conversation yet');
+  await api('/api/conversations/'+encodeURIComponent(selectedConv)+'/takeover',{method:'POST', body:'{}'});
+  await loadDetail(); await loadShipments();
+}
+async function remindSelected(){
+  if(!selectedConv) return alert('No conversation yet');
+  const r = await api('/api/conversations/'+encodeURIComponent(selectedConv)+'/remind',{method:'POST', body:'{}'});
+  alert(r.sent ? 'Reminder sent' : ('Not sent: '+(r.reason||'unknown')));
+  await loadDetail(); await loadShipments();
+}
+async function refreshAll(){ await loadMetrics(); await loadShipments(); if(selectedAwb) await loadDetail(); }
+refreshAll(); setInterval(refreshAll, 15000);
+</script>
+</body>
+</html>

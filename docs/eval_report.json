@@ -1,0 +1,45 @@
+{
+  "total": 300,
+  "pass": 300,
+  "fail": 0,
+  "accuracy": 100,
+  "byAction": {
+    "address_update": {
+      "pass": 55,
+      "fail": 0
+    },
+    "reattempt": {
+      "pass": 97,
+      "fail": 0
+    },
+    "no_reply": {
+      "pass": 21,
+      "fail": 0
+    },
+    "rto": {
+      "pass": 26,
+      "fail": 0
+    },
+    "opt_out": {
+      "pass": 15,
+      "fail": 0
+    },
+    "close_politely": {
+      "pass": 20,
+      "fail": 0
+    },
+    "prepaid": {
+      "pass": 31,
+      "fail": 0
+    },
+    "redirect": {
+      "pass": 18,
+      "fail": 0
+    },
+    "no_promise": {
+      "pass": 17,
+      "fail": 0
+    }
+  },
+  "failures": []
+}
