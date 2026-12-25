@@ -5,3 +5,4 @@ console.log(parseSlot(t));
 console.log(detectLang(t,null));
 console.log(/\bparso\b/i.test(t));
 console.log("chars:", [..."parso"].map(c=>c.charCodeAt(0)));
+

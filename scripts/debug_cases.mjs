@@ -35,3 +35,4 @@ for (const [i,sample] of samples.entries()) {
   const conv = db.prepare("select * from conversations where id=?").get(started.conversation.id);
   console.log("FINAL:", {state:conv.state, resolved:conv.resolved_action, reminder:conv.reminder_sent, writes:tms.writes});
 } 
+

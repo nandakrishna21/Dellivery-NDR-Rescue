@@ -1,0 +1,16 @@
+﻿import { initDb } from "../src/db.js";
+import { TmsClient } from "../src/tms.js";
+import { startConversation, handleCustomerMessage } from "../src/agent.js";
+import fs from "node:fs";
+const key="YOUR_TMS_API_KEY"; const baseUrl="https://d2fx6o52qv8n2b.cloudfront.net";
+const tms = new TmsClient({baseUrl, apiKey:key});
+const dbPath="./data/verify_pincode.db"; try{fs.unlinkSync(dbPath);}catch{}
+const db = initDb(dbPath);
+const ndr = await tms.listNdr({status:"open", page:3, perPage:30});
+const addr = ndr.data.find(x=>x.reason_code==="ADDRESS_ISSUE");
+const s = await startConversation(db,tms,addr.awb);
+console.log("OPEN", s.messages[0].text.slice(0,60));
+const turns=["New address: Flat 1, MG Road, near Metro, 41102","Sorry 411021","Yes"];
+for(const t of turns){ const r=await handleCustomerMessage(db,tms,s.conversation.id,t); console.log("IN:",t); for(const m of r.messages) console.log("OUT:",m.text.replace(/\n/g,' \\n ').slice(0,220)); }
+console.log("SHIP:", JSON.stringify(await tms.getShipment(addr.awb)));
+

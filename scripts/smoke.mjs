@@ -5,7 +5,7 @@ import fs from "node:fs";
 const dbPath = "./data/test.db";
 try{fs.unlinkSync(dbPath);}catch{}
 const db = initDb(dbPath);
-const tms = new TmsClient({ baseUrl: "https://d2fx6o52qv8n2b.cloudfront.net", apiKey: "tms_a5e90ee8b2c84cf1a9dee7a0f0e59ca1c1bc" });
+const tms = new TmsClient({ baseUrl: "https://d2fx6o52qv8n2b.cloudfront.net", apiKey: "YOUR_TMS_API_KEY" });
 const awb = "DLVD8E4100002"; // hi, CUSTOMER_NOT_REACHABLE
 const s = await startConversation(db, tms, awb);
 console.log("START:", JSON.stringify(s.messages));
@@ -15,3 +15,4 @@ const r2 = await handleCustomerMessage(db, tms, s.conversation.id, "Haan sahi ha
 console.log("R2:", JSON.stringify(r2.messages));
 const ship = await tms.getShipment(awb);
 console.log("SHIP:", JSON.stringify(ship));
+

@@ -2,7 +2,7 @@
 import { TmsClient } from "../src/tms.js";
 import { startConversation, handleCustomerMessage, sendReminderIfNeeded } from "../src/agent.js";
 import fs from "node:fs";
-const key = "tms_a5e90ee8b2c84cf1a9dee7a0f0e59ca1c1bc";
+const key = "YOUR_TMS_API_KEY";
 const baseUrl = "https://d2fx6o52qv8n2b.cloudfront.net";
 const tms = new TmsClient({ baseUrl, apiKey: key });
 const dbPath = "./data/verify.db"; try{fs.unlinkSync(dbPath);}catch{} try{fs.unlinkSync(dbPath+"-wal");}catch{} try{fs.unlinkSync(dbPath+"-shm");}catch{}
@@ -46,3 +46,4 @@ console.log(`\n=== REMINDER (${unreach2.awb}) ===`);
 console.log("reminder:", JSON.stringify({sent:rem.sent, text: rem.text?.slice(0,120)}));
 const ship = await tms.getShipment(unreach2.awb);
 console.log("TMS:", JSON.stringify({status:ship.status, opted_out:ship.opted_out}));
+

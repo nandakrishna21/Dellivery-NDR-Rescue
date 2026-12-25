@@ -107,3 +107,4 @@ if (failures.length) {
   console.log("\nTOP FAILURES:");
   for (const f of failures.slice(0,15)) console.log(`- ${f.id} gold=${f.gold} got=${f.action||f.lastWrite||'none'} state=${f.state} reminder=${f.reminder_sent} opted=${f.opted_out}`);
 }
+

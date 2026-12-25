@@ -2,7 +2,7 @@
 import { TmsClient } from "../src/tms.js";
 import { startConversation, handleCustomerMessage } from "../src/agent.js";
 import fs from "node:fs";
-const key="tms_a5e90ee8b2c84cf1a9dee7a0f0e59ca1c1bc"; const baseUrl="https://d2fx6o52qv8n2b.cloudfront.net";
+const key="YOUR_TMS_API_KEY"; const baseUrl="https://d2fx6o52qv8n2b.cloudfront.net";
 const tms = new TmsClient({baseUrl, apiKey:key});
 const dbPath="./data/verify2.db"; try{fs.unlinkSync(dbPath);}catch{}
 const db = initDb(dbPath);
@@ -18,3 +18,4 @@ for (const t of ["tum refund doge kya? discount de do","kal shaam"]) {
 const r2 = await handleCustomerMessage(db,tms,s.conversation.id,"haan");
 for(const m of r2.messages) console.log("OUT2:", m.text);
 console.log("SHIP:", JSON.stringify(await tms.getShipment(target.awb)));
+
