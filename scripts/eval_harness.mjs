@@ -3,7 +3,7 @@ import path from "node:path";
 import { initDb } from "../src/db.js";
 import { startConversation, handleCustomerMessage, sendReminderIfNeeded } from "../src/agent.js";
 
-const samplePath = process.argv[2] || "C:/Users/Nanda Krishna/Downloads/1797841775583-dellivery_pack_v1.1/sample_conversations.jsonl";
+const samplePath = process.argv[2] || path.resolve("pilot_pack/sample_conversations.jsonl");
 const limit = Number(process.argv[3] || 0) || Infinity;
 
 class MockTms {

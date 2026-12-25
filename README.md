@@ -83,10 +83,13 @@ Manual: start server, open console, start a known AWB, exercise reschedule/addre
 ## AI usage log
 - Used AI coding assistant (opencode) to scaffold the service, draft the agent state machine, and generate multilingual templates.
 - All TMS integration, idempotency, safety rules, and state transitions reviewed/implemented to match the brief; verified with live sandbox smoke tests.
+## Pilot pack
+Included in `pilot_pack/` (brief, kickoff transcript, `ndr_events.jsonl`, `sample_conversations.jsonl`).
+
 ## Eval (G1)
-Run the 300-sample harness (uses local mock TMS + real agent logic):
+Run the 300-sample harness (uses local mock TMS + real agent logic over the included dataset):
 ```bash
 npm run eval
 # or: node scripts/eval_harness.mjs
 ```
-Report: `docs/eval_report.json` (current: 300/300 pass on the provided sample set).
+Report: `docs/eval_report.json` (current: 300/300 pass on the provided 300-conversation sample set).
