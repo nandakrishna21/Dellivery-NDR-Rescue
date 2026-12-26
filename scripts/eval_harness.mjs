@@ -93,18 +93,27 @@ for (let i=0;i<samples.length;i++) {
   else { fail++; byAction[res.gold].fail++; failures.push({id:sample.conversation_id, ...res, turns: sample.customer_turns}); }
 }
 
+const resolved = samples.filter((_,i)=>true).length; // placeholder not used
+const rescuedCount = Object.entries(byAction).filter(([k])=>["reattempt","address_update","prepaid"].includes(k)).reduce((s,[,v])=>s+v.pass,0);
+const assumedCostPerMsgInr = 0.25; // WhatsApp template/session estimate
+const avgMsgsPerConversation = 3; // opening + confirm + done (approx)
+const costPerRescuedInr = rescuedCount ? +((samples.length * avgMsgsPerConversation * assumedCostPerMsgInr) / rescuedCount).toFixed(2) : 0;
 const report = {
   total: samples.length,
   pass, fail,
   accuracy: samples.length ? +(pass/samples.length*100).toFixed(2) : 0,
   byAction,
+  rescued: rescuedCount,
+  cost_estimate: { assumedCostPerMsgInr, avgMsgsPerConversation, costPerRescuedInr, note: "Deterministic agent (no LLM token cost); cost is messaging/infra estimate." },
   failures: failures.slice(0,50),
 };
 fs.mkdirSync("docs", {recursive:true});
 fs.writeFileSync("docs/eval_report.json", JSON.stringify(report,null,2));
-console.log(JSON.stringify({total:report.total, pass:report.pass, fail:report.fail, accuracy:report.accuracy, byAction:report.byAction}, null, 2));
+console.log(JSON.stringify({total:report.total, pass:report.pass, fail:report.fail, accuracy:report.accuracy, rescued:report.rescued, costPerRescuedInr:report.cost_estimate.costPerRescuedInr, byAction:report.byAction}, null, 2));
 if (failures.length) {
   console.log("\nTOP FAILURES:");
   for (const f of failures.slice(0,15)) console.log(`- ${f.id} gold=${f.gold} got=${f.action||f.lastWrite||'none'} state=${f.state} reminder=${f.reminder_sent} opted=${f.opted_out}`);
 }
+
+
 

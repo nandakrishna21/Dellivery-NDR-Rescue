@@ -41,5 +41,12 @@
       "fail": 0
     }
   },
+  "rescued": 183,
+  "cost_estimate": {
+    "assumedCostPerMsgInr": 0.25,
+    "avgMsgsPerConversation": 3,
+    "costPerRescuedInr": 1.23,
+    "note": "Deterministic agent (no LLM token cost); cost is messaging/infra estimate."
+  },
   "failures": []
 }
