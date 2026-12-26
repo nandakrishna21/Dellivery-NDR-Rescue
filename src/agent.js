@@ -1,5 +1,6 @@
 ﻿import { get, run, nowIso } from "./db.js";
-import { maskPii, safeLog } from "./pii.js";
+import { getBrandConfig, actionAllowed } from "./config.js";
+import { maskPii, maskPiiKeepPincode, safeLog } from "./pii.js";
 import {
   detectLang, containsStop, containsAbuse, containsRefundAsk, containsNeverOrdered,
   containsYes, wantsPrepaid, parseDateChoice, parseSlot, extractAddressParts,
@@ -278,7 +279,10 @@ async function verifyOptOut(tms, awb) {
   try { const s = await tms.getShipment(awb); const ship=s?.data||s?.shipment||s||{}; return !!(ship.opted_out || ship.opt_out || (ship.status||"").toLowerCase().includes("opt")); } catch { return false; }
 }
 
-async function safeWrite(db, awb, action, fn, verifyFn) {
+async function safeWrite(db, awb, action, fn, verifyFn, shipment=null) {
+  if (shipment && !actionAllowed(shipment.brand, action === 'switch_prepaid' ? 'prepaid' : action === 'opt_out' ? 'opt_out' : action)) {
+    return { ok:false, blockedByPolicy:true };
+  }
   try {
     const res = await fn();
     logEvent(db, awb, "tms_write", { action, ok: true, idempotencyKey: res.idempotencyKey, response: res.data });
@@ -346,7 +350,7 @@ export async function handleCustomerMessage(db, tms, conversationId, text) {
       setCtx(db, conversationId, ctx);
       return { messages: replies, conversation: getConv(db, conversationId) };
     }
-    await safeWrite(db, awb, "opt_out", () => tms.optOut(awb), () => verifyOptOut(tms, awb));
+    await safeWrite(db, awb, "opt_out", () => tms.optOut(awb), () => verifyOptOut(tms, awb), shipment);
     setShip(db, awb, { opted_out: 1, local_status: "opted_out" });
     setConv(db, conversationId, { state: "opted_out", resolved_action: "opt_out" });
     setCtx(db, conversationId, ctx);
@@ -384,7 +388,7 @@ export async function handleCustomerMessage(db, tms, conversationId, text) {
       // execute
       if (p.type === "reattempt") {
         if (!isValidReattempt(p.date, p.slot)) { reply(tr(lang,"cant_slot")); ctx.pending = null; setCtx(db, conversationId, ctx); return {messages:replies, conversation:getConv(db,conversationId)}; }
-        const wr = await safeWrite(db, awb, "reattempt", () => tms.scheduleReattempt(awb, { date: p.date, slot: p.slot, note: "Customer confirmed via WhatsApp NDR agent" }), () => verifyReattempt(tms, awb, p));
+        const wr = await safeWrite(db, awb, "reattempt", () => tms.scheduleReattempt(awb, { date: p.date, slot: p.slot, note: "Customer confirmed via WhatsApp NDR agent" }), () => verifyReattempt(tms, awb, p), shipment);
         if (wr.ok) {
           setShip(db, awb, { local_status: "resolved", resolved_at: nowIso() });
           setConv(db, conversationId, { state: "resolved", resolved_action: "reattempt" });
@@ -398,7 +402,7 @@ export async function handleCustomerMessage(db, tms, conversationId, text) {
         }
       }
       if (p.type === "address_update") {
-        const wr = await safeWrite(db, awb, "address_update", () => tms.updateAddress(awb, { line1: p.line1, landmark: p.landmark, city: p.city, pincode: p.pincode }), () => verifyAddress(tms, awb, p));
+        const wr = await safeWrite(db, awb, "address_update", () => tms.updateAddress(awb, { line1: p.line1, landmark: p.landmark, city: p.city, pincode: p.pincode }), () => verifyAddress(tms, awb, p), shipment);
         if (wr.ok) {
           setShip(db, awb, { local_status: "resolved", resolved_at: nowIso(), address_line1: p.line1, address_pincode: p.pincode });
           setConv(db, conversationId, { state: "resolved", resolved_action: "address_update" });
@@ -419,7 +423,7 @@ export async function handleCustomerMessage(db, tms, conversationId, text) {
         }
       }
       if (p.type === "prepaid") {
-        const wr = await safeWrite(db, awb, "switch_prepaid", () => tms.switchPrepaid(awb), () => verifyPrepaid(tms, awb));
+        const wr = await safeWrite(db, awb, "switch_prepaid", () => tms.switchPrepaid(awb), () => verifyPrepaid(tms, awb), shipment);
         if (wr.ok) {
           setShip(db, awb, { local_status: "resolved", resolved_at: nowIso(), payment_mode: "prepaid" });
           setConv(db, conversationId, { state: "resolved", resolved_action: "prepaid" });
@@ -430,7 +434,7 @@ export async function handleCustomerMessage(db, tms, conversationId, text) {
         }
       }
       if (p.type === "rto") {
-        const wr = await safeWrite(db, awb, "rto", () => tms.markRto(awb, { reason: "Customer confirmed cancellation / not wanted" }), () => verifyRto(tms, awb));
+        const wr = await safeWrite(db, awb, "rto", () => tms.markRto(awb, { reason: "Customer confirmed cancellation / not wanted" }), () => verifyRto(tms, awb), shipment);
         if (wr.ok) {
           setShip(db, awb, { local_status: "resolved", resolved_at: nowIso(), tms_status: "rto" });
           setConv(db, conversationId, { state: "resolved", resolved_action: "rto" });
@@ -591,6 +595,8 @@ export async function sendReminderIfNeeded(db, tms, conversationId) {
   if (["resolved","closed","opted_out","handover"].includes(conv.state)) return { sent:false, reason:"terminal" };
   const shipment = getShipment(db, conv.awb);
   if (!shipment || shipment.opted_out) return { sent:false, reason:"opted_out" };
+  const cfg = getBrandConfig(shipment.brand);
+  if (cfg.reminderEnabled === false) return { sent:false, reason:"brand_disabled" };
   // only remind if no inbound
   const inbound = get(db, "SELECT id FROM messages WHERE conversation_id=? AND role='customer' LIMIT 1", conversationId);
   if (inbound) return { sent:false, reason:"customer_replied" };
@@ -604,4 +610,64 @@ export async function sendReminderIfNeeded(db, tms, conversationId) {
   logEvent(db, shipment.awb, "reminder", { text: maskPii(text) });
   logEvent(db, shipment.awb, "handover", { reason: "no_reply_after_reminder" });
   return { sent:true, text };
+}
+
+
+function voiceLine(lang, shipment) {
+  const name = (shipment.customer_name || "Customer").split(" ")[0];
+  const brand = shipment.brand || "your";
+  const L = {
+    en: "Hello " + name + ", this is Dellivery calling about your " + brand + " delivery. Your package could not be delivered. Please reply on WhatsApp to reschedule delivery, update your address, or confirm return.",
+    hi: "Namaste " + name + ", Dellivery se call hai. Aapka " + brand + " order deliver nahi ho paya. WhatsApp par reply karke delivery reschedule, address update, ya return confirm kar sakte hain.",
+    hinglish: "Hello " + name + ", Dellivery se call hai. Aapka " + brand + " order deliver nahi ho paya. WhatsApp par reply karke delivery reschedule, address update, ya return confirm kar sakte hain.",
+    ta: "Vanakkam " + name + ", Dellivery call. Ungal " + brand + " delivery mudiyavillai. WhatsApp-la reply seithu reschedule, address update, allathu return confirm pannalaam."
+  };
+  return L[lang] || L.en;
+}
+
+function voiceTwiml(text) {
+  const esc = (s="") => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  return '<?xml version="1.0" encoding="UTF-8"?><Response><Say language="en-IN">' + esc(text) + '</Say><Pause length="1"/><Say language="en-IN">' + esc(text) + '</Say></Response>';
+}
+
+
+export async function placeVoiceCall(db, tms, awb, { to, baseUrl } = {}) {
+  const shipment = getShipment(db, awb) || await ensureShipmentFromTms(db, tms, awb);
+  if (!shipment) throw new Error("shipment not found");
+  if (shipment.opted_out) return { ok:false, reason:"opted_out" };
+  const lang = langFor(shipment, "", null);
+  const text = voiceLine(lang, shipment);
+  const phone = to || shipment.customer_phone;
+  if (!phone) return { ok:false, reason:"no_phone" };
+
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  const from = process.env.TWILIO_FROM_NUMBER;
+  const statusCb = baseUrl ? `${baseUrl.replace(/\/$/, "")}/api/voice/status` : undefined;
+
+  if (sid && token && from) {
+    const auth = Buffer.from(`${sid}:${token}`).toString("base64");
+    const params = new URLSearchParams();
+    params.set("To", phone.startsWith("+") ? phone : `+91${phone}`);
+    params.set("From", from);
+    params.set("Twiml", voiceTwiml(text));
+    if (statusCb) params.set("StatusCallback", statusCb);
+    const resp = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls.json`, {
+      method: "POST",
+      headers: { "Authorization": `Basic ${auth}`, "Content-Type": "application/x-www-form-urlencoded" },
+      body: params.toString(),
+    });
+    const data = await resp.json().catch(()=>({}));
+    if (!resp.ok) {
+      logEvent(db, awb, "voice_call_failed", { provider:"twilio", status: resp.status, data: safeLog(data) });
+      return { ok:false, provider:"twilio", error: data?.message || `twilio_${resp.status}` };
+    }
+    logEvent(db, awb, "voice_call_placed", { provider:"twilio", sid: data.sid, to: "[PHONE]", text: maskPii(text) });
+    setShip(db, awb, { local_status: shipment.local_status === "pending" ? "contacted" : shipment.local_status, last_contacted_at: nowIso() });
+    return { ok:true, provider:"twilio", sid: data.sid };
+  }
+
+  logEvent(db, awb, "voice_call_simulated", { provider:"simulated", to: "[PHONE]", text: maskPii(text), note:"Set TWILIO_ACCOUNT_SID/TWILIO_AUTH_TOKEN/TWILIO_FROM_NUMBER for real outbound call" });
+  setShip(db, awb, { local_status: shipment.local_status === "pending" ? "contacted" : shipment.local_status, last_contacted_at: nowIso() });
+  return { ok:true, provider:"simulated", message:"Voice call simulated (configure Twilio env for real call)." };
 }

@@ -90,6 +90,7 @@
           <button class="small" onclick="startSelected()">Start/Resume Agent</button>
           <button class="small" onclick="takeoverSelected()">Human Takeover</button>
           <button class="small" onclick="remindSelected()">Send Reminder</button>
+          <button class="small" onclick="voiceCallSelected()">Voice Call</button>
         </div>
       </div>
       <div class="detail" id="detail"><div class="empty">Pick a shipment from the left to view conversation and timeline.</div></div>
@@ -189,8 +190,15 @@ async function remindSelected(){
   alert(r.sent ? 'Reminder sent' : ('Not sent: '+(r.reason||'unknown')));
   await loadDetail(); await loadShipments();
 }
+async function voiceCallSelected(){
+  if(!selectedAwb) return alert('Select a case first');
+  const r = await api('/api/shipments/'+encodeURIComponent(selectedAwb)+'/voice-call',{method:'POST', body:'{}'});
+  alert(r.ok ? ('Voice call: '+(r.provider||'ok')+(r.message?(' - '+r.message):'')) : ('Voice call failed: '+(r.error||r.reason||'unknown')));
+  await loadDetail(); await loadShipments();
+}
 async function refreshAll(){ await loadMetrics(); await loadShipments(); if(selectedAwb) await loadDetail(); }
 refreshAll(); setInterval(refreshAll, 15000);
 </script>
 </body>
 </html>
+

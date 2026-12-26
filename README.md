@@ -53,6 +53,8 @@ Paste the returned `api_key` into the console "TMS API key" box (or `.env`).
 - `GET /api/shipments` `GET /api/shipments/:awb` `GET /api/metrics` `GET /api/timeline/:awb`
 - `POST /api/shipments/:awb/start` `POST /api/conversations/:id/messages`
 - `POST /api/conversations/:id/remind` `POST /api/conversations/:id/takeover`
+- `POST /api/shipments/:awb/voice-call` (bonus)
+- `GET /api/config/brands` (bonus)
 
 ## Safety & guardrails
 - PII masked before any log/event storage of message content; no third-party LLM calls by default.
@@ -107,4 +109,6 @@ Report: `docs/eval_report.json` (300/300, 100% outcome accuracy, 183 rescued, es
 5. Open the live URL, paste a TMS sandbox key in the console top bar, Start/Resume a case.
 
 Note: Render free web services sleep on inactivity and local disk is ephemeral; for always-on + persistent DB use a paid Render service/disk or Railway/Fly.
+
+
 

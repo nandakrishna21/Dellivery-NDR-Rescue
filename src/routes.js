@@ -1,7 +1,8 @@
 ﻿import express from "express";
 import { q, get, run, nowIso } from "./db.js";
 import { TmsClient } from "./tms.js";
-import { ensureShipmentFromTms, startConversation, handleCustomerMessage, sendReminderIfNeeded, getConvByAwb } from "./agent.js";
+import { ensureShipmentFromTms, startConversation, handleCustomerMessage, sendReminderIfNeeded, placeVoiceCall, getConvByAwb } from "./agent.js";
+import { getBrandConfig, BRAND_CONFIGS, DEFAULT_BRAND_CONFIG } from "./config.js";
 import { maskPiiKeepPincode } from "./pii.js";
 
 function tmsFor(req) {
@@ -149,5 +150,33 @@ export function apiRouter(db) {
     res.json({ data: events });
   });
 
+  r.get("/config/brands", (req,res) => {
+    res.json({ default: DEFAULT_BRAND_CONFIG, brands: BRAND_CONFIGS });
+  });
+  r.get("/config/brands/:brand", (req,res) => {
+    res.json({ brand: req.params.brand, config: getBrandConfig(req.params.brand) });
+  });
+
+  r.post("/shipments/:awb/voice-call", async (req,res) => {
+    try {
+      const ship = get(db, "SELECT * FROM shipments WHERE awb=?", req.params.awb);
+      const key = ship?.tms_api_key || req.body?.tms_api_key || process.env.TMS_API_KEY;
+      if (!key) return res.status(400).json({error:"tms_api_key required"});
+      const tms = new TmsClient({ baseUrl: process.env.TMS_BASE_URL || "https://d2fx6o52qv8n2b.cloudfront.net", apiKey: key });
+      const baseUrl = process.env.PUBLIC_BASE_URL || `${req.protocol}://${req.get("host")}`;
+      const out = await placeVoiceCall(db, tms, req.params.awb, { to: req.body?.to, baseUrl });
+      res.json(out);
+    } catch(e) { res.status(500).json({error:e.message}); }
+  });
+
+  r.post("/voice/status", (req,res) => {
+    // Twilio status callback (optional). No auth required for sandbox demo; validates shape minimally.
+    run(db, "INSERT INTO events(awb,kind,detail,created_at) VALUES(?,?,?,?)", req.body?.awb || "unknown", "voice_status_callback", JSON.stringify({callSid:req.body?.CallSid, status:req.body?.CallStatus}), nowIso());
+    res.type("text/xml").send("<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response></Response>");
+  });
+
   return r;
 }
+
+
+
