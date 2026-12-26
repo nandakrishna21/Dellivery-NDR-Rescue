@@ -107,7 +107,11 @@ export function apiRouter(db) {
       const ship = get(db, "SELECT * FROM shipments WHERE awb=?", conv.awb);
       const tms = new TmsClient({ baseUrl: process.env.TMS_BASE_URL || "https://d2fx6o52qv8n2b.cloudfront.net", apiKey: ship?.tms_api_key || process.env.TMS_API_KEY });
       const out = await sendReminderIfNeeded(db, tms, conv.id);
-      res.json(out || {sent:false});
+      let voice = null;
+      if (out && out.sent) {
+        try { voice = await placeVoiceCall(db, tms, conv.awb, { baseUrl: process.env.PUBLIC_BASE_URL || `${req.protocol}://${req.get("host")}` }); } catch {}
+      }
+      res.json({ ...(out || {sent:false}), voice });
     } catch(e) { res.status(500).json({error:e.message}); }
   });
 
@@ -177,6 +181,7 @@ export function apiRouter(db) {
 
   return r;
 }
+
 
 
 

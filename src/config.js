@@ -4,6 +4,7 @@
   languages: ["en", "hinglish", "hi", "ta"],
   reminderEnabled: true,
   maxReminders: 1,
+  voiceCallOnNoReply: true,
 };
 
 export const BRAND_CONFIGS = {
@@ -21,3 +22,4 @@ export function actionAllowed(brand, action) {
   const cfg = getBrandConfig(brand);
   return cfg.allowedActions.includes(action);
 }
+
