@@ -164,7 +164,7 @@ export function apiRouter(db) {
   r.post("/shipments/:awb/voice-call", async (req,res) => {
     try {
       const ship = get(db, "SELECT * FROM shipments WHERE awb=?", req.params.awb);
-      const key = ship?.tms_api_key || req.body?.tms_api_key || process.env.TMS_API_KEY;
+      const key = ship?.tms_api_key || req.body?.tms_api_key || req.header("x-tms-api-key") || process.env.TMS_API_KEY;
       if (!key) return res.status(400).json({error:"tms_api_key required"});
       const tms = new TmsClient({ baseUrl: process.env.TMS_BASE_URL || "https://d2fx6o52qv8n2b.cloudfront.net", apiKey: key });
       const baseUrl = process.env.PUBLIC_BASE_URL || `${req.protocol}://${req.get("host")}`;
@@ -181,6 +181,7 @@ export function apiRouter(db) {
 
   return r;
 }
+
 
 
 
