@@ -92,7 +92,7 @@ Run the 300-sample harness (uses local mock TMS + real agent logic over the incl
 npm run eval
 # or: node scripts/eval_harness.mjs
 ```
-Report: `docs/eval_report.json` (current: 300/300 pass on the provided 300-conversation sample set).
+Report: `docs/eval_report.json` (300/300, 100% outcome accuracy, 183 rescued, est. INR 1.23/rescued shipment; deterministic agent so no LLM token cost).
 
 ## Deploy (Render)
 1. Push repo to GitHub (done).
@@ -107,3 +107,4 @@ Report: `docs/eval_report.json` (current: 300/300 pass on the provided 300-conve
 5. Open the live URL, paste a TMS sandbox key in the console top bar, Start/Resume a case.
 
 Note: Render free web services sleep on inactivity and local disk is ephemeral; for always-on + persistent DB use a paid Render service/disk or Railway/Fly.
+
